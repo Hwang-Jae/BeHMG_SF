@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>스마트 팩토리 통합 아키텍처: Orbit & Atlas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap');
+
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #FAF9F6; /* Warm Off-White */
+            color: #44403C; /* Warm Stone-700 */
+        }
+
+        /* --- REQUIRED CHART CONTAINER STYLING --- */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+
+        /* Custom Architecture Diagram Styles (CSS Drawing) */
+        .arch-zone {
+            transition: all 0.3s ease;
+        }
+        .arch-zone:hover {
+            border-color: #D6D3D1; /* Stone-300 */
+            background-color: #FFFFFF;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        
+        .connector-line-vertical {
+            width: 2px;
+            background-color: #D6D3D1;
+            margin: 0 auto;
+        }
+
+        /* Scenario Timeline Active States */
+        .step-item {
+            transition: all 0.4s ease;
+            opacity: 0.5;
+            transform: scale(0.98);
+        }
+        .step-item.active {
+            opacity: 1;
+            transform: scale(1);
+            border-left-color: #D97706; /* Amber-600 */
+            background-color: white;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+        
+        /* Smooth Scroll */
+        html {
+            scroll-behavior: smooth;
+        }
+
+        /* Visual Stage Animations */
+        #visual-stage {
+            background-image: radial-gradient(circle at 1px 1px, #44403c 1px, transparent 0);
+            background-size: 20px 20px;
+        }
+        .actor {
+            transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .signal-dot {
+            transition: all 0.5s linear;
+        }
+        .glow-effect {
+            animation: glow 1.5s infinite;
+        }
+        @keyframes glow {
+            0% { box-shadow: 0 0 5px rgba(217, 119, 6, 0.5); }
+            50% { box-shadow: 0 0 20px rgba(217, 119, 6, 0.8); }
+            100% { box-shadow: 0 0 5px rgba(217, 119, 6, 0.5); }
+        }
+
+        /* --- TOOLTIP STYLES (NEW) --- */
+        .term-tooltip {
+            position: relative;
+            cursor: help;
+            border-bottom: 1px dotted #a8a29e; /* Stone-400 */
+            font-weight: 500;
+            color: #d97706; /* Amber-600 */
+        }
+
+        .term-tooltip:hover::after {
+            content: attr(data-tip);
+            position: absolute;
+            bottom: 120%; /* Show above text */
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #1c1917; /* Stone-900 */
+            color: #f5f5f4; /* Stone-100 */
+            padding: 0.5rem 0.75rem;
+            border-radius: 0.375rem;
+            font-size: 0.75rem;
+            white-space: pre-wrap; /* Allow wrapping */
+            width: max-content;
+            max-width: 250px;
+            z-index: 100;
+            opacity: 0;
+            animation: fadeInTooltip 0.2s forwards;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            line-height: 1.4;
+            text-align: center;
+            font-weight: normal;
+        }
+
+        .term-tooltip:hover::before {
+            content: '';
+            position: absolute;
+            bottom: 100%; /* Just below the text box */
+            left: 50%;
+            transform: translateX(-50%);
+            border: 6px solid transparent;
+            border-top-color: #1c1917;
+            z-index: 100;
+            opacity: 0;
+            animation: fadeInTooltip 0.2s forwards;
+        }
+
+        @keyframes fadeInTooltip {
+            to { opacity: 1; transform: translateX(-50%) translateY(-5px); }
+        }
+    </style>
+    <!-- Chosen Palette: Warm Neutrals & Earth Tones (Stone, Amber, Warm Grey) -->
+</head>
+<body class="selection:bg-stone-200 selection:text-stone-900">
+
+    <!-- Navigation / Header -->
+    <header class="sticky top-0 z-50 bg-[#FAF9F6]/90 backdrop-blur-md border-b border-stone-200">
+        <div class="max-w-6xl mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center gap-2">
+                <span class="text-2xl">🏭</span>
+                <h1 class="text-xl font-bold tracking-tight text-stone-800">HMG Smart Factory <span class="font-light text-stone-500">| Orbit & Atlas Integration</span></h1>
+            </div>
+            <nav class="hidden md:flex gap-6 text-sm font-medium text-stone-600">
+                <a href="#architecture" class="hover:text-amber-600 transition-colors">시스템 구조</a>
+                <a href="#scenario" class="hover:text-amber-600 transition-colors">운영 시나리오</a>
+                <a href="#dashboard" class="hover:text-amber-600 transition-colors">데이터 관제</a>
+                <a href="#benchmarking" class="hover:text-amber-600 transition-colors">글로벌 벤치마킹</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 py-12 space-y-24">
+
+        <!-- Section 1: Introduction -->
+        <section class="text-center space-y-6">
+            <div class="inline-block px-3 py-1 bg-stone-200 rounded-full text-xs font-bold text-stone-700 tracking-wider uppercase mb-2">System Overview</div>
+            <h2 class="text-4xl md:text-5xl font-bold text-stone-800 leading-tight">
+                디지털 매니저와<br>피지컬 워커의 결합
+            </h2>
+            <p class="max-w-2xl mx-auto text-lg text-stone-600 leading-relaxed">
+                현대차그룹의 제조 혁신은 <span class="term-tooltip" data-tip="Manufacturing Execution System: 생산 공정의 전체 흐름을 관리하고 제어하는 시스템">MES(생산관리)</span>, <span class="term-tooltip" data-tip="로봇 군집(Fleet) 관리 및 제어를 담당하는 현대차그룹의 소프트웨어 플랫폼">Orbit(로봇 관제)</span>, 그리고 <span class="term-tooltip" data-tip="보스턴 다이내믹스가 개발한 완전 전동식 휴머노이드 로봇">Atlas(로봇)</span>의 유기적인 통합으로 완성됩니다.
+                물리적 작업을 수행하는 로봇과 이를 제어하는 지능형 시스템의 구조를 살펴보세요.
+            </p>
+            <div class="flex flex-col md:flex-row justify-center gap-4 mt-8">
+                <div class="p-6 bg-white rounded-xl shadow-sm border border-stone-100 flex-1 max-w-sm mx-auto">
+                    <div class="text-3xl mb-3">🛰️ Orbit</div>
+                    <h3 class="font-bold text-stone-800">The Manager</h3>
+                    <p class="text-sm text-stone-500 mt-2">사내 서버(<span class="term-tooltip" data-tip="소프트웨어를 클라우드가 아닌 기업의 자체 서버에 직접 설치해 운영하는 방식 (보안성 강화)">On-Premise</span>)에서 수천 대의 로봇에게 작업을 할당하고 데이터를 수집하는 관제 허브</p>
+                </div>
+                <div class="p-6 bg-white rounded-xl shadow-sm border border-stone-100 flex-1 max-w-sm mx-auto">
+                    <div class="text-3xl mb-3">🤖 Atlas</div>
+                    <h3 class="font-bold text-stone-800">The Worker</h3>
+                    <p class="text-sm text-stone-500 mt-2">생산 현장에서 부품 이송, 조립 등 물리적 작업을 직접 수행하는 <span class="term-tooltip" data-tip="중앙 서버가 아닌 데이터가 발생하는 현장(Edge) 단말에서 직접 컴퓨팅을 수행하는 장치">엣지 디바이스</span></p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 2: Interactive Architecture Diagram -->
+        <section id="architecture" class="scroll-mt-24">
+            <div class="mb-8 border-l-4 border-stone-800 pl-4">
+                <h3 class="text-2xl font-bold text-stone-800">시스템 아키텍처 (<span class="term-tooltip" data-tip="기업 자체 서버실 구축 방식">On-Premise</span>)</h3>
+                <p class="text-stone-600 mt-2">
+                    보안이 핵심인 자동차 공장 환경을 위해 <strong>Orbit Site Hub</strong>는 공장 내부망에 독립적으로 구축됩니다. 
+                    외부망 단절 시에도 로봇 관제는 멈추지 않습니다. 아래 다이어그램의 각 영역을 확인하세요.
+                </p>
+            </div>
+
+            <!-- CSS Grid Architecture Diagram -->
+            <div class="relative bg-stone-100 rounded-2xl p-6 md:p-12 overflow-hidden border border-stone-200">
+                
+                <!-- Zone 1: Corporate Network -->
+                <div class="arch-zone bg-[#EFEFE9] rounded-xl p-6 border-2 border-dashed border-stone-300 relative mb-8">
+                    <span class="absolute top-0 right-0 bg-stone-300 text-stone-700 text-xs font-bold px-3 py-1 rounded-bl-lg">IT Network (사내 업무망)</span>
+                    <div class="text-center mb-4 font-bold text-stone-700">🏢 Corporate Level</div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-2xl mx-auto">
+                        <!-- Node: MES -->
+                        <div class="bg-white p-4 rounded-lg shadow-sm border border-stone-200 flex items-center gap-3">
+                            <div class="text-2xl">🏭</div>
+                            <div class="text-left">
+                                <div class="font-bold text-sm">MES / <span class="term-tooltip" data-tip="Warehouse Management System: 창고 관리 시스템">WMS</span></div>
+                                <div class="text-xs text-stone-500">작업 지시 생성 (<span class="term-tooltip" data-tip="웹 시스템 간 통신을 위한 표준 인터페이스. 주로 JSON 데이터 형식을 사용함">REST API</span>)</div>
+                            </div>
+                        </div>
+                        <!-- Node: Dashboard -->
+                        <div class="bg-white p-4 rounded-lg shadow-sm border border-stone-200 flex items-center gap-3">
+                            <div class="text-2xl">🖥️</div>
+                            <div class="text-left">
+                                <div class="font-bold text-sm">Monitoring PC</div>
+                                <div class="text-xs text-stone-500">웹 대시보드 (HTTPS)</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Firewall Connector -->
+                <div class="relative h-12 flex justify-center items-center -my-6 z-10">
+                    <div class="bg-red-50 text-red-800 border border-red-200 px-6 py-2 rounded-full font-bold text-sm shadow-sm flex gap-2 items-center">
+                        <span>🔥 Firewall / Gateway</span>
+                    </div>
+                    <div class="absolute inset-0 -z-10 flex justify-center">
+                        <div class="w-0.5 h-full bg-stone-300"></div>
+                    </div>
+                </div>
+
+                <!-- Zone 2: Factory OT Network -->
+                <div class="arch-zone bg-stone-800 text-stone-100 rounded-xl p-6 mt-8 relative shadow-lg">
+                    <span class="absolute top-0 right-0 bg-amber-600 text-white text-xs font-bold px-3 py-1 rounded-bl-lg">OT Network (공장 제조망)</span>
+                    <div class="text-center mb-6 font-bold text-stone-300">🏭 Factory Level (Secure Zone)</div>
+
+                    <!-- Orbit Hub -->
+                    <div class="bg-stone-700 rounded-lg p-6 mb-8 border border-stone-600 max-w-3xl mx-auto">
+                        <div class="flex items-center justify-between mb-4 border-b border-stone-600 pb-2">
+                            <h4 class="font-bold text-amber-400">🛰️ Orbit Site Hub (Server)</h4>
+                            <span class="text-xs bg-stone-600 px-2 py-1 rounded">On-Premise</span>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div class="bg-stone-800 p-3 rounded text-center border border-stone-600">
+                                <div class="text-xs text-stone-400 mb-1">Inbound</div>
+                                <div class="font-bold">API Gateway</div>
+                            </div>
+                            <div class="bg-stone-800 p-3 rounded text-center border border-amber-500/30 ring-1 ring-amber-500/20">
+                                <div class="text-xs text-stone-400 mb-1">Core Logic</div>
+                                <div class="font-bold text-amber-400">Fleet Engine</div>
+                            </div>
+                            <div class="bg-stone-800 p-3 rounded text-center border border-stone-600">
+                                <div class="text-xs text-stone-400 mb-1">Storage</div>
+                                <div class="font-bold">Data Store</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Network Connection -->
+                    <div class="text-center mb-4 text-stone-500 text-sm">
+                        <span class="px-3 py-1 bg-stone-800 rounded-full border border-stone-600">📶 Private 5G / Wi-Fi 6 (<span class="term-tooltip" data-tip="구글이 개발한 고성능 오픈소스 원격 프로시저 호출(RPC) 프레임워크. 매우 빠르고 가벼움">gRPC</span>)</span>
+                    </div>
+
+                    <!-- Robots -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-3xl mx-auto">
+                        <div class="bg-stone-700 p-4 rounded-lg border-l-4 border-amber-500">
+                            <div class="flex items-center gap-3">
+                                <span class="text-2xl">🤖</span>
+                                <div>
+                                    <div class="font-bold text-sm">Atlas 01</div>
+                                    <div class="text-xs text-stone-400">조립/이송</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-stone-700 p-4 rounded-lg border-l-4 border-amber-500">
+                            <div class="flex items-center gap-3">
+                                <span class="text-2xl">🤖</span>
+                                <div>
+                                    <div class="font-bold text-sm">Atlas 02</div>
+                                    <div class="text-xs text-stone-400">자재 핸들링</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-stone-700 p-4 rounded-lg border-l-4 border-stone-500">
+                            <div class="flex items-center gap-3">
+                                <span class="text-2xl">🐕</span>
+                                <div>
+                                    <div class="font-bold text-sm">Spot</div>
+                                    <div class="text-xs text-stone-400">설비 점검</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 3: Protocol Analysis (Chart.js) -->
+        <section id="protocols" class="scroll-mt-24 grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
+            <div>
+                <div class="mb-6 border-l-4 border-amber-600 pl-4">
+                    <h3 class="text-2xl font-bold text-stone-800">통신 프로토콜 최적화</h3>
+                    <p class="text-stone-600 mt-2">
+                        왜 두 가지 언어(Protocol)를 사용할까요? MES와의 연동성은 <strong>REST API</strong>로 확보하고, 로봇 제어의 실시간성은 <strong>gRPC</strong>로 달성합니다.
+                    </p>
+                </div>
+                <div class="space-y-4">
+                    <div class="bg-white p-4 rounded-lg shadow-sm border border-stone-100 hover:border-amber-400 transition-colors cursor-default group">
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="font-bold text-stone-700">REST API (IT Layer)</span>
+                            <span class="text-xs bg-stone-100 px-2 py-0.5 rounded text-stone-500"><span class="term-tooltip" data-tip="JavaScript Object Notation: 텍스트 기반의 데이터 교환 형식. 사람이 읽기 쉽지만 용량이 큼">JSON</span> / HTTPS</span>
+                        </div>
+                        <p class="text-sm text-stone-500 group-hover:text-stone-700">범용성이 높아 기존 MES 시스템과 쉽게 연결되지만, 텍스트 기반이라 데이터 크기가 큽니다.</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-lg shadow-sm border border-stone-100 hover:border-amber-400 transition-colors cursor-default group">
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="font-bold text-stone-700">gRPC (OT Layer)</span>
+                            <span class="text-xs bg-amber-100 px-2 py-0.5 rounded text-amber-700"><span class="term-tooltip" data-tip="Protocol Buffers: 구조화된 데이터를 직렬화하는 방식. 텍스트보다 용량이 작고 처리 속도가 빠름">Protobuf</span> / HTTP2</span>
+                        </div>
+                        <p class="text-sm text-stone-500 group-hover:text-stone-700">이진 데이터 전송으로 패킷 크기가 작고 처리 속도가 매우 빨라 실시간 로봇 제어에 필수적입니다.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-stone-200">
+                <h4 class="text-center font-bold text-stone-700 mb-4">프로토콜 성능 비교 (상대지표)</h4>
+                <div class="chart-container">
+                    <canvas id="protocolChart"></canvas>
+                </div>
+                <div class="flex justify-center gap-4 mt-4 text-xs text-stone-400">
+                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-stone-400"></span>REST (JSON)</span>
+                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-500"></span>gRPC (Protobuf)</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 4: Operational Scenario Simulation -->
+        <section id="scenario" class="scroll-mt-24">
+            <div class="mb-8 border-l-4 border-stone-800 pl-4 flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
+                <div>
+                    <h3 class="text-2xl font-bold text-stone-800" id="scenario-title">운영 시나리오: 긴급 자재 이송</h3>
+                    <p class="text-stone-600 mt-2">
+                        시나리오를 선택하고 데이터 흐름을 시뮬레이션해보세요.
+                    </p>
+                </div>
+                <div class="flex gap-2">
+                    <!-- Scenario Switcher -->
+                    <button onclick="switchScenario('supply')" id="btn-supply" class="px-4 py-2 text-sm font-bold rounded-lg border border-amber-600 bg-amber-600 text-white shadow-sm transition-all hover:bg-amber-700">
+                        🚨 긴급 자재 이송
+                    </button>
+                    <button onclick="switchScenario('production')" id="btn-production" class="px-4 py-2 text-sm font-bold rounded-lg border border-stone-300 bg-white text-stone-600 shadow-sm transition-all hover:bg-stone-50 hover:text-amber-600">
+                        ⚙️ 정기 조립 공정
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-stone-50 rounded-2xl p-4 md:p-8 border border-stone-200">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <!-- Scenario Flow (Interactive List) -->
+                    <div class="lg:col-span-1 space-y-4" id="scenarioList">
+                        <!-- Dynamic Content Will Be Loaded Here -->
+                    </div>
+
+                    <!-- Visualization & Code Block Display -->
+                    <div class="lg:col-span-2 flex flex-col gap-4">
+                        
+                        <!-- NEW: Visual Animation Stage -->
+                        <div class="bg-stone-800 rounded-xl p-6 relative h-52 border border-stone-700 overflow-hidden" id="visual-stage">
+                            <!-- Background Tracks -->
+                            <div class="absolute top-1/2 left-12 right-12 h-1 bg-stone-700 -translate-y-1/2"></div>
+                            
+                            <!-- Static Nodes -->
+                            <!-- MES Node -->
+                            <div class="absolute top-1/2 left-10 -translate-y-1/2 flex flex-col items-center z-10 transition-all duration-300" id="node-mes">
+                                <div class="w-14 h-14 bg-stone-700 rounded-full flex items-center justify-center text-2xl border-2 border-stone-500 shadow-lg">🏭</div>
+                                <span class="text-xs text-stone-400 mt-2 font-bold font-mono">MES</span>
+                            </div>
+
+                            <!-- Orbit Node (Top Center) -->
+                            <div class="absolute top-8 left-1/2 -translate-x-1/2 flex flex-col items-center z-10 transition-all duration-300" id="node-orbit">
+                                <div class="w-14 h-14 bg-stone-700 rounded-full flex items-center justify-center text-2xl border-2 border-stone-500 shadow-lg">🛰️</div>
+                                <span class="text-xs text-stone-400 mt-2 font-bold font-mono">Orbit</span>
+                            </div>
+
+                            <!-- Line-A Node (Right) -->
+                            <div class="absolute top-1/2 right-10 -translate-y-1/2 flex flex-col items-center z-10 transition-all duration-300" id="node-line">
+                                <div class="w-14 h-14 bg-stone-700 rounded-full flex items-center justify-center text-2xl border-2 border-stone-500 shadow-lg">📦</div>
+                                <span class="text-xs text-stone-400 mt-2 font-bold font-mono">Line-A</span>
+                            </div>
+
+                            <!-- Actors -->
+                            <!-- Robot Actor -->
+                            <div id="actor-robot" class="actor absolute top-1/2 left-20 -translate-y-1/2 w-12 h-12 bg-amber-500 rounded-full flex items-center justify-center text-2xl shadow-xl z-20 opacity-0 scale-0 border-2 border-white">
+                                🤖
+                            </div>
+                            
+                            <!-- Signal Dot -->
+                            <div id="actor-signal" class="signal-dot absolute w-3 h-3 bg-cyan-400 rounded-full shadow-[0_0_10px_#22d3ee] z-30 opacity-0 pointer-events-none"></div>
+
+                        </div>
+
+                        <!-- Control & Log Console -->
+                        <div class="flex gap-4 items-stretch h-[180px]">
+                             <!-- Next Button (Large) -->
+                            <button onclick="nextStep()" class="w-24 flex-shrink-0 bg-stone-200 hover:bg-amber-500 hover:text-white text-stone-600 rounded-xl shadow-sm transition-all font-bold flex flex-col items-center justify-center gap-1 border border-stone-300">
+                                <span class="text-2xl">👉</span>
+                                <span class="text-xs">Next</span>
+                            </button>
+
+                            <div class="flex-grow bg-stone-900 rounded-xl p-6 relative overflow-hidden flex flex-col justify-center border border-stone-800">
+                                <div class="absolute top-0 left-0 w-full bg-stone-800 p-2 text-xs text-stone-400 flex items-center gap-2 border-b border-stone-700">
+                                    <div class="w-3 h-3 rounded-full bg-red-500"></div>
+                                    <div class="w-3 h-3 rounded-full bg-yellow-500"></div>
+                                    <div class="w-3 h-3 rounded-full bg-green-500"></div>
+                                    <span class="ml-2 font-mono" id="console-header">System Log</span>
+                                </div>
+                                
+                                <div id="visual-output" class="font-mono text-sm mt-6 max-h-[140px] overflow-y-auto custom-scrollbar">
+                                    <div class="text-stone-300 mb-2">> System monitoring active...</div>
+                                    <div class="text-stone-500 animate-pulse">> Waiting for events...</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 5: Data Dashboard -->
+        <section id="dashboard" class="scroll-mt-24">
+            <div class="mb-8 border-l-4 border-amber-600 pl-4">
+                <h3 class="text-2xl font-bold text-stone-800">데이터 기반 관제 (Orbit Intelligence)</h3>
+                <p class="text-stone-600 mt-2">
+                    오르빗은 단순한 실행 도구가 아닙니다. 수집된 데이터를 통해 가동률을 분석하고, <strong>집단 학습(Fleet Learning)</strong>을 통해 전체 효율을 향상시킵니다.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <!-- Status Chart -->
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-stone-200">
+                    <h4 class="font-bold text-stone-700 mb-4 flex items-center gap-2">
+                        <span>📊</span> 로봇 플릿 상태 (Real-time)
+                    </h4>
+                    <div class="chart-container">
+                        <canvas id="statusChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Efficiency Chart -->
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-stone-200">
+                    <h4 class="font-bold text-stone-700 mb-4 flex items-center gap-2">
+                        <span>📈</span> 미션 수행 효율 (Trend)
+                    </h4>
+                    <div class="chart-container">
+                        <canvas id="efficiencyChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 6: Global Benchmarking & Rollout Strategy -->
+        <section id="benchmarking" class="scroll-mt-24">
+            <div class="mb-8 border-l-4 border-stone-800 pl-4">
+                <h3 class="text-2xl font-bold text-stone-800">글로벌 벤치마킹 & 확산 전략</h3>
+                <p class="text-stone-600 mt-2">
+                    자동차 제조사들의 휴머노이드 도입 경쟁 현황과, 오르빗(Orbit) 시스템을 타 공장으로 확산하기 위한 전략적 로드맵입니다.
+                </p>
+            </div>
+
+            <!-- 1. Competitor Comparison Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+                <!-- HMG -->
+                <div class="bg-white rounded-xl shadow-md overflow-hidden group hover:-translate-y-1 transition-transform">
+                    <!-- Image Area -->
+                    <div class="h-48 bg-stone-200 relative overflow-hidden">
+                        <img src="Atlas.jfif" alt="HMG Atlas Robot" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                        <div class="absolute top-0 right-0 bg-amber-600 text-white text-xs font-bold px-3 py-1 rounded-bl-lg">HMG</div>
+                    </div>
+                    <!-- Content -->
+                    <div class="p-6">
+                        <div class="flex justify-between items-start mb-4">
+                            <h4 class="text-xl font-bold text-stone-800">HMG (Hyundai)</h4>
+                            <span class="bg-amber-100 text-amber-800 text-xs font-bold px-2 py-1 rounded">Orbit + Atlas</span>
+                        </div>
+                        <ul class="space-y-3 text-sm text-stone-600">
+                            <li class="flex gap-2">
+                                <span class="text-amber-600 mt-1">●</span>
+                                <div><strong>관제/플랫폼:</strong><br>Orbit (통합 플릿 매니지먼트)</div>
+                            </li>
+                            <li class="flex gap-2">
+                                <span class="text-amber-600 mt-1">●</span>
+                                <div><strong>학습 방식:</strong><br><span class="term-tooltip" data-tip="Model Predictive Control: 미래의 상태를 예측하여 최적의 제어 입력을 결정하는 방식">MPC</span> + <span class="term-tooltip" data-tip="Reinforcement Learning: 시행착오를 통해 보상을 최대화하는 방향으로 학습하는 AI 기법">강화학습(RL)</span></div>
+                            </li>
+                            <li class="flex gap-2">
+                                <span class="text-amber-600 mt-1">●</span>
+                                <div><strong>강점:</strong> 역동적인 이동성, 제조사 직접 개발</div>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- BMW -->
+                <div class="bg-white rounded-xl shadow-sm overflow-hidden group hover:-translate-y-1 transition-transform">
+                    <!-- Image Area -->
+                    <div class="h-48 bg-stone-200 relative overflow-hidden">
+                        <img src="Figure 02.jfif" alt="BMW Figure 02 Robot" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                        <div class="absolute top-0 right-0 bg-blue-600 text-white text-xs font-bold px-3 py-1 rounded-bl-lg">BMW</div>
+                    </div>
+                    <!-- Content -->
+                    <div class="p-6">
+                        <div class="flex justify-between items-start mb-4">
+                            <h4 class="text-xl font-bold text-stone-800">BMW</h4>
+                            <span class="bg-blue-100 text-blue-800 text-xs font-bold px-2 py-1 rounded">Figure 02</span>
+                        </div>
+                        <ul class="space-y-3 text-sm text-stone-600">
+                            <li class="flex gap-2">
+                                <span class="text-blue-600 mt-1">●</span>
+                                <div><strong>관제/플랫폼:</strong><br><span class="term-tooltip" data-tip="NVIDIA의 산업용 디지털 트윈 플랫폼. 가상 공간에서 로봇을 시뮬레이션">NVIDIA Omniverse</span></div>
+                            </li>
+                            <li class="flex gap-2">
+                                <span class="text-blue-600 mt-1">●</span>
+                                <div><strong>학습 방식:</strong><br>OpenAI <span class="term-tooltip" data-tip="Vision-Language Model: 이미지를 보고 텍스트로 이해하거나 설명하는 AI 모델">VLM</span></div>
+                            </li>
+                            <li class="flex gap-2">
+                                <span class="text-blue-600 mt-1">●</span>
+                                <div><strong>강점:</strong> 정교한 파지 능력, AI 모델 협업</div>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Tesla -->
+                <div class="bg-white rounded-xl shadow-sm overflow-hidden group hover:-translate-y-1 transition-transform">
+                    <!-- Image Area -->
+                    <div class="h-48 bg-stone-200 relative overflow-hidden">
+                        <img src="optimus.jpg" alt="Tesla Optimus Robot" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                        <div class="absolute top-0 right-0 bg-stone-600 text-white text-xs font-bold px-3 py-1 rounded-bl-lg">Tesla</div>
+                    </div>
+                    <!-- Content -->
+                    <div class="p-6">
+                        <div class="flex justify-between items-start mb-4">
+                            <h4 class="text-xl font-bold text-stone-800">Tesla</h4>
+                            <span class="bg-stone-200 text-stone-800 text-xs font-bold px-2 py-1 rounded">Optimus</span>
+                        </div>
+                        <ul class="space-y-3 text-sm text-stone-600">
+                            <li class="flex gap-2">
+                                <span class="text-stone-600 mt-1">●</span>
+                                <div><strong>관제/플랫폼:</strong><br>Tesla AI Infra (<span class="term-tooltip" data-tip="테슬라가 자체 개발한 AI 트레이닝용 슈퍼컴퓨터">Dojo</span>)</div>
+                            </li>
+                            <li class="flex gap-2">
+                                <span class="text-stone-600 mt-1">●</span>
+                                <div><strong>학습 방식:</strong><br>모방 학습 + <span class="term-tooltip" data-tip="Full Self-Driving: 테슬라 자율주행 신경망을 로봇 제어에 활용">FSD 신경망</span></div>
+                            </li>
+                            <li class="flex gap-2">
+                                <span class="text-stone-600 mt-1">●</span>
+                                <div><strong>강점:</strong> 대량 생산 능력, 자율주행 기술 전이</div>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <!-- 2. Radar Chart Analysis -->
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-stone-200">
+                    <h4 class="font-bold text-stone-700 mb-4 text-center">휴머노이드 기술 경쟁력 비교 (추정)</h4>
+                    <div class="chart-container">
+                        <canvas id="benchmarkChart"></canvas>
+                    </div>
+                    <p class="text-center text-xs text-stone-400 mt-2">* 각 사 공개 자료 기반 정성적 분석</p>
+                </div>
+
+                <!-- 3. Rollout Strategy Visual -->
+                <div class="space-y-4">
+                    <h4 class="font-bold text-stone-700 mb-2">타 공장 적용 전략 (Rollout Strategy)</h4>
+                    
+                    <!-- Brownfield -->
+                    <div class="bg-stone-100 p-5 rounded-lg border border-stone-200 hover:bg-white hover:border-amber-400 transition-colors">
+                        <div class="flex items-center gap-3 mb-2">
+                            <span class="text-2xl">🏭</span>
+                            <div>
+                                <h5 class="font-bold text-stone-800">기존 공장 (<span class="term-tooltip" data-tip="이미 설비가 구축된 기존 공장 환경에 새로운 기술을 도입하는 것">Brownfield</span>)</h5>
+                                <span class="text-xs text-stone-500">울산/아산/전주 공장 등</span>
+                            </div>
+                        </div>
+                        <div class="text-sm text-stone-600 ml-10">
+                            <p class="mb-2"><strong>"Add-on 방식 도입"</strong></p>
+                            <ul class="list-disc pl-4 space-y-1">
+                                <li>기존 설비 변경 최소화</li>
+                                <li>Orbit Site Hub 서버만 랙에 추가 설치</li>
+                                <li>기존 MES와 <strong>API 연동</strong>만으로 즉시 로봇 투입 가능</li>
+                                <li>Spot을 활용한 <strong>순찰/점검</strong> 업무부터 우선 도입</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Greenfield -->
+                    <div class="bg-amber-50 p-5 rounded-lg border border-amber-200 hover:bg-white hover:border-amber-400 transition-colors">
+                        <div class="flex items-center gap-3 mb-2">
+                            <span class="text-2xl">🏗️</span>
+                            <div>
+                                <h5 class="font-bold text-stone-800">신규 공장 (<span class="term-tooltip" data-tip="아무것도 없는 부지에 처음부터 새롭게 설계하여 짓는 공장">Greenfield</span>)</h5>
+                                <span class="text-xs text-stone-500">HMGMA, 신규 EV 전용 공장</span>
+                            </div>
+                        </div>
+                        <div class="text-sm text-stone-600 ml-10">
+                            <p class="mb-2"><strong>"Built-in 설계"</strong></p>
+                            <ul class="list-disc pl-4 space-y-1">
+                                <li>공장 설계 단계부터 <strong>로봇 전용 통로/충전소</strong> 반영</li>
+                                <li>Private 5G 망 구축으로 gRPC 통신 최적화</li>
+                                <li>Atlas를 활용한 <strong>물류/조립 완전 자동화</strong> 구현</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-stone-100 border-t border-stone-200 py-12 mt-12">
+        <div class="max-w-6xl mx-auto px-4 text-center">
+            <p class="text-stone-500 font-medium">HMG Smart Factory Architecture Infographic</p>
+            <p class="text-stone-400 text-sm mt-2">Based on Orbit & Atlas System Spec v1.0</p>
+            <div class="mt-4 flex justify-center gap-4 text-xl opacity-50">
+                <span>🏭</span><span>🛰️</span><span>🤖</span>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // --- 1. Label Wrapping Helper (Mandatory) ---
+        function wrapLabel(str, maxChars) {
+            if (str.length <= maxChars) return str;
+            const words = str.split(' ');
+            const lines = [];
+            let currentLine = words[0];
+
+            for (let i = 1; i < words.length; i++) {
+                if (currentLine.length + 1 + words[i].length <= maxChars) {
+                    currentLine += ' ' + words[i];
+                } else {
+                    lines.push(currentLine);
+                    currentLine = words[i];
+                }
+            }
+            lines.push(currentLine);
+            return lines;
+        }
+
+        // --- 2. Tooltip Config Helper (Mandatory) ---
+        const commonTooltipConfig = {
+            callbacks: {
+                title: function(tooltipItems) {
+                    const item = tooltipItems[0];
+                    let label = item.chart.data.labels[item.dataIndex];
+                    if (Array.isArray(label)) {
+                        return label.join(' ');
+                    } else {
+                        return label;
+                    }
+                }
+            }
+        };
+
+        // --- 3. Chart Implementations ---
+
+        // Chart 1: Protocol Comparison
+        const ctxProtocol = document.getElementById('protocolChart').getContext('2d');
+        new Chart(ctxProtocol, {
+            type: 'bar',
+            data: {
+                labels: [['Message', 'Size'], ['Serialization', 'Time'], ['Latency']],
+                datasets: [
+                    {
+                        label: 'REST API (JSON)',
+                        data: [100, 80, 60], // Relative scale
+                        backgroundColor: '#A8A29E', // Stone-400
+                        borderRadius: 4
+                    },
+                    {
+                        label: 'gRPC (Protobuf)',
+                        data: [20, 15, 10], // Much lower is better
+                        backgroundColor: '#D97706', // Amber-600
+                        borderRadius: 4
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    tooltip: commonTooltipConfig,
+                    legend: { display: false }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: { display: true, text: 'Relative Overhead (Low is Better)' },
+                        grid: { color: '#F5F5F4' }
+                    },
+                    x: {
+                        grid: { display: false }
+                    }
+                }
+            }
+        });
+
+        // Chart 2: Fleet Status
+        const ctxStatus = document.getElementById('statusChart').getContext('2d');
+        new Chart(ctxStatus, {
+            type: 'doughnut',
+            data: {
+                labels: ['작업 중 (Active)', '대기 중 (Idle)', '충전 중 (Charging)', '유지보수 (Maint)'],
+                datasets: [{
+                    data: [12, 5, 2, 1],
+                    backgroundColor: [
+                        '#D97706', // Amber-600 (Active)
+                        '#78716C', // Stone-500 (Idle)
+                        '#E7E5E4', // Stone-200 (Charging)
+                        '#EF4444'  // Red-500 (Error)
+                    ],
+                    borderWidth: 0,
+                    hoverOffset: 10
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '70%',
+                plugins: {
+                    tooltip: commonTooltipConfig,
+                    legend: { position: 'bottom', labels: { usePointStyle: true, padding: 20 } }
+                }
+            }
+        });
+
+        // Chart 3: Efficiency Trend
+        const ctxEff = document.getElementById('efficiencyChart').getContext('2d');
+        new Chart(ctxEff, {
+            type: 'line',
+            data: {
+                labels: ['1주차', '2주차', '3주차', '4주차', '5주차'],
+                datasets: [{
+                    label: '평균 미션 수행 시간 (분)',
+                    data: [45, 42, 38, 32, 28],
+                    borderColor: '#D97706',
+                    backgroundColor: 'rgba(217, 119, 6, 0.1)',
+                    fill: true,
+                    tension: 0.4,
+                    pointBackgroundColor: '#fff',
+                    pointBorderColor: '#D97706',
+                    pointRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    tooltip: commonTooltipConfig,
+                    legend: { display: false }
+                },
+                scales: {
+                    y: {
+                        grid: { color: '#F5F5F4' },
+                        title: { display: true, text: 'Time (min)' }
+                    },
+                    x: {
+                        grid: { display: false }
+                    }
+                }
+            }
+        });
+
+        // --- 4. Interactive Scenario Logic ---
+        
+        // Scenario Database
+        const scenarioDB = {
+            supply: {
+                title: "운영 시나리오: 긴급 자재 이송",
+                steps: [
+                    { title: "1. Trigger (감지)", desc: "라인 A 볼트 재고 부족 자동 감지", tag: "MES Internal", color: "stone", 
+                      log: `<span class="text-stone-400">[MES]</span> Checking Inventory...<br><span class="text-red-400">[ALERT]</span> Line-A Bolt Stock < 10%<br><span class="text-blue-300">[ACTION]</span> Trigger Dispatch` },
+                    { title: "2. Dispatch (지시)", desc: "MES → Orbit 작업 요청 전송", tag: "POST /dispatch", color: "blue",
+                      log: `<span class="text-stone-400">[MES]</span> POST /api/v0/missions/dispatch<br><span class="text-yellow-200">{ "target": "Line-A", "item": "bolt_box" }</span><br><span class="text-green-400">[ORBIT]</span> 200 OK - Job Queued` },
+                    { title: "3. Execution (실행)", desc: "Orbit → Atlas 할당, 로봇 이동 시작", tag: "Physical", color: "amber",
+                      log: `<span class="text-green-400">[ORBIT]</span> Finding optimal robot...<br><span class="text-green-400">[ORBIT]</span> Assigning to Atlas-01 (gRPC)<br><span class="text-amber-400">[ATLAS]</span> Mission Accepted. Moving to Warehouse.` },
+                    { title: "4. Monitoring (관제)", desc: "실시간 상태 정보 전송 (Async)", tag: "Telemetry", color: "purple",
+                      log: `<span class="text-amber-400">[ATLAS]</span> Pickup Complete.<br><span class="text-amber-400">[ATLAS]</span> Navigating to Line-A...<br><span class="text-stone-500">Telemetry: Bat 85% | Speed 1.5m/s | Obstacles: 0</span>` },
+                    { title: "5. Completion (완료)", desc: "작업 완료 및 MES 실적 자동 반영", tag: "Webhook", color: "green",
+                      log: `<span class="text-amber-400">[ATLAS]</span> Arrived at Line-A. Dropoff Done.<br><span class="text-green-400">[ORBIT]</span> POST /callback/job_complete<br><span class="text-stone-400">[MES]</span> Inventory Updated. Ticket Closed.` }
+                ]
+            },
+            production: {
+                title: "운영 시나리오: 정기 조립 공정",
+                steps: [
+                    { title: "1. Plan (계획)", desc: "MES: 금일 생산 계획(Shift-1) 배포", tag: "Scheduled", color: "stone",
+                      log: `<span class="text-stone-400">[MES]</span> Loading Daily Schedule...<br><span class="text-blue-300">[PLAN]</span> Shift-1 Assembly: 200 Units<br><span class="text-stone-400">[MES]</span> Broadcast Start Signal` },
+                    { title: "2. Alloc (배차)", desc: "Orbit: 공정 부하 분석 및 로봇 배치", tag: "Analysis", color: "blue",
+                      log: `<span class="text-green-400">[ORBIT]</span> Analyzing Fleet Load...<br><span class="text-green-400">[ORBIT]</span> Deploying Atlas-02 to Assembly Zone<br><span class="text-stone-500">Msg: "Join Line-A for Frame Assembly"</span>` },
+                    { title: "3. Move (이동)", desc: "Atlas: 조립 라인으로 이동 및 정렬", tag: "Move", color: "amber",
+                      log: `<span class="text-amber-400">[ATLAS-02]</span> Routing to Assembly Station...<br><span class="text-stone-500">Path Planning: Optimized (Avoid Zone B)</span><br><span class="text-amber-400">[ATLAS-02]</span> Arrived. Aligning Sensors.` },
+                    { title: "4. Work (작업)", desc: "Atlas: 대시보드 모듈 체결 작업 수행", tag: "Action", color: "purple",
+                      log: `<span class="text-amber-400">[ATLAS-02]</span> Start Task: Install_Dashboard<br><span class="text-stone-500">Torque: 45Nm | Accuracy: 99.8%</span><br><span class="text-amber-400">[ATLAS-02]</span> Assembly Complete.` },
+                    { title: "5. Result (실적)", desc: "Orbit: 공정 완료 및 품질 데이터 전송", tag: "Quality", color: "green",
+                      log: `<span class="text-green-400">[ORBIT]</span> Receiving Quality Data...<br><span class="text-green-400">[ORBIT]</span> Uploading to MES Quality Module<br><span class="text-stone-400">[MES]</span> Unit #8821 Passed. Next Operation.` }
+                ]
+            }
+        };
+
+        let currentScenarioId = 'supply';
+        let currentStep = 1;
+        const totalSteps = 5;
+
+        // Refs
+        const visualStage = {
+            mes: document.getElementById('node-mes'),
+            orbit: document.getElementById('node-orbit'),
+            line: document.getElementById('node-line'),
+            robot: document.getElementById('actor-robot'),
+            signal: document.getElementById('actor-signal')
+        };
+
+        // Initialize Scenario HTML
+        function loadScenario(id) {
+            currentScenarioId = id;
+            currentStep = 1;
+            const data = scenarioDB[id];
+            
+            // 1. Update Title
+            document.getElementById('scenario-title').innerText = data.title;
+            
+            // 2. Update Buttons Style
+            if(id === 'supply') {
+                document.getElementById('btn-supply').className = "px-4 py-2 text-sm font-bold rounded-lg border border-amber-600 bg-amber-600 text-white shadow-sm transition-all";
+                document.getElementById('btn-production').className = "px-4 py-2 text-sm font-bold rounded-lg border border-stone-300 bg-white text-stone-600 shadow-sm transition-all hover:bg-stone-50 hover:text-amber-600";
+            } else {
+                document.getElementById('btn-supply').className = "px-4 py-2 text-sm font-bold rounded-lg border border-stone-300 bg-white text-stone-600 shadow-sm transition-all hover:bg-stone-50 hover:text-amber-600";
+                document.getElementById('btn-production').className = "px-4 py-2 text-sm font-bold rounded-lg border border-amber-600 bg-amber-600 text-white shadow-sm transition-all";
+            }
+
+            // 3. Render Steps List
+            const listContainer = document.getElementById('scenarioList');
+            listContainer.innerHTML = '';
+            
+            data.steps.forEach((step, index) => {
+                const stepNum = index + 1;
+                const isActive = stepNum === 1;
+                const opacityClass = isActive ? '' : 'opacity-50';
+                const activeBorder = isActive ? 'border-l-4 border-amber-600 active' : 'border-l-4 border-stone-300';
+                
+                // Color map for badges
+                const colorMap = {
+                    stone: 'bg-stone-100 text-stone-600',
+                    blue: 'bg-blue-50 text-blue-600',
+                    amber: 'bg-amber-50 text-amber-600',
+                    purple: 'bg-purple-50 text-purple-600',
+                    green: 'bg-green-50 text-green-600'
+                };
+                const badgeClass = colorMap[step.color] || 'bg-stone-100';
+
+                const html = `
+                    <div id="step-${stepNum}" class="step-item ${activeBorder} bg-white p-4 rounded-lg shadow-sm ${opacityClass}">
+                        <div class="flex justify-between mb-1">
+                            <span class="text-xs font-bold text-stone-400 uppercase">Phase ${Math.ceil(stepNum/2)}</span>
+                            <span class="text-xs ${badgeClass} px-2 rounded">${step.tag}</span>
+                        </div>
+                        <h4 class="font-bold text-stone-800">${step.title}</h4>
+                        <p class="text-sm text-stone-500 mt-1">${step.desc}</p>
+                    </div>
+                `;
+                listContainer.insertAdjacentHTML('beforeend', html);
+            });
+
+            // 4. Reset Visuals & Log
+            const logContainer = document.getElementById('visual-output');
+            logContainer.innerHTML = `<div class="mb-2 border-l-2 border-stone-700 pl-2">${data.steps[0].log}</div>`;
+            updateVisuals(1);
+        }
+
+        function switchScenario(id) {
+            loadScenario(id);
+        }
+
+        // Shared Visual Animation Logic
+        function resetVisuals() {
+            [visualStage.mes, visualStage.orbit, visualStage.line].forEach(el => {
+                el.querySelector('div').classList.remove('border-amber-500', 'glow-effect');
+                el.querySelector('div').classList.add('border-stone-500');
+            });
+            visualStage.robot.style.opacity = '0';
+            visualStage.robot.style.transform = 'translate(0, -50%) scale(0)';
+            visualStage.robot.style.left = '10%';
+            visualStage.signal.style.opacity = '0';
+        }
+
+        function updateVisuals(step) {
+            resetVisuals();
+            const { mes, orbit, line, robot, signal } = visualStage;
+
+            // Common Animation Logic for both scenarios (Generic Flow: MES -> Orbit -> Robot -> Line)
+            if (step === 1) {
+                mes.querySelector('div').classList.add('border-amber-500', 'glow-effect');
+                mes.querySelector('div').classList.remove('border-stone-500');
+            } else if (step === 2) {
+                mes.querySelector('div').classList.add('border-amber-500'); 
+                signal.style.opacity = '1';
+                signal.style.left = '10%';
+                signal.style.top = '50%';
+                setTimeout(() => { signal.style.left = '50%'; signal.style.top = '25%'; }, 50);
+            } else if (step === 3) {
+                orbit.querySelector('div').classList.add('border-amber-500', 'glow-effect');
+                orbit.querySelector('div').classList.remove('border-stone-500');
+                
+                signal.style.opacity = '1';
+                signal.style.left = '50%'; signal.style.top = '25%';
+                setTimeout(() => { signal.style.left = '20%'; signal.style.top = '50%'; }, 50);
+                setTimeout(() => { 
+                    robot.style.opacity = '1'; 
+                    robot.style.transform = 'translate(0, -50%) scale(1)';
+                    robot.style.left = '20%';
+                }, 400);
+            } else if (step === 4) {
+                robot.style.opacity = '1';
+                robot.style.transform = 'translate(0, -50%) scale(1)';
+                robot.style.left = '20%'; 
+                setTimeout(() => { robot.style.left = '80%'; }, 50);
+            } else if (step === 5) {
+                robot.style.opacity = '1';
+                robot.style.transform = 'translate(0, -50%) scale(1)';
+                robot.style.left = '80%';
+                
+                line.querySelector('div').classList.add('border-amber-500', 'glow-effect');
+                line.querySelector('div').classList.remove('border-stone-500');
+
+                signal.style.opacity = '1';
+                signal.style.left = '90%'; signal.style.top = '50%';
+                setTimeout(() => { signal.style.left = '10%'; }, 100);
+            }
+        }
+
+        function nextStep() {
+            const data = scenarioDB[currentScenarioId];
+            
+            // UI Update
+            document.querySelectorAll('.step-item').forEach(el => {
+                el.classList.remove('active', 'border-l-4', 'border-amber-600');
+                el.classList.add('opacity-50', 'border-stone-300');
+            });
+
+            currentStep++;
+            if (currentStep > totalSteps) currentStep = 1;
+
+            const activeEl = document.getElementById(`step-${currentStep}`);
+            activeEl.classList.add('active', 'border-l-4', 'border-amber-600');
+            activeEl.classList.remove('opacity-50', 'border-stone-300');
+
+            // Log Update
+            const logContainer = document.getElementById('visual-output');
+            const logEntry = document.createElement('div');
+            logEntry.className = "mb-2 border-l-2 border-stone-700 pl-2";
+            logEntry.innerHTML = data.steps[currentStep - 1].log;
+            
+            if (currentStep === 1) {
+                logContainer.innerHTML = `<div class="text-stone-300 mb-2">> Resetting Simulation...</div>`;
+                setTimeout(() => { logContainer.innerHTML += logEntry.outerHTML; }, 300);
+            } else {
+                logContainer.appendChild(logEntry);
+            }
+            logContainer.scrollTop = logContainer.scrollHeight;
+
+            updateVisuals(currentStep);
+        }
+
+        // Init
+        document.addEventListener('DOMContentLoaded', () => {
+             loadScenario('supply');
+        });
+
+        // --- 5. Benchmarking Radar Chart ---
+        const ctxBench = document.getElementById('benchmarkChart').getContext('2d');
+        new Chart(ctxBench, {
+            type: 'radar',
+            data: {
+                labels: ['MES 연동성', '이동성(Mobility)', '정밀 작업', 'AI 자율성', '가반 하중'],
+                datasets: [{
+                    label: 'HMG (Atlas)',
+                    data: [5, 5, 4, 4, 4], // Orbit integration is key strength
+                    fill: true,
+                    backgroundColor: 'rgba(217, 119, 6, 0.2)',
+                    borderColor: '#D97706', // Amber
+                    pointBackgroundColor: '#D97706',
+                    pointBorderColor: '#fff',
+                    pointHoverBackgroundColor: '#fff',
+                    pointHoverBorderColor: '#D97706'
+                }, {
+                    label: 'BMW (Figure 02)',
+                    data: [3, 4, 5, 4, 3], // High precision focus
+                    fill: true,
+                    backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                    borderColor: '#2563EB', // Blue
+                    pointBackgroundColor: '#2563EB',
+                    pointBorderColor: '#fff',
+                    pointHoverBackgroundColor: '#fff',
+                    pointHoverBorderColor: '#2563EB'
+                }, {
+                    label: 'Tesla (Optimus)',
+                    data: [4, 3, 4, 5, 3], // AI Vision focus
+                    fill: true,
+                    backgroundColor: 'rgba(71, 85, 105, 0.1)',
+                    borderColor: '#475569', // Slate
+                    pointBackgroundColor: '#475569',
+                    pointBorderColor: '#fff',
+                    pointHoverBackgroundColor: '#fff',
+                    pointHoverBorderColor: '#475569'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    r: {
+                        angleLines: { color: '#E5E7EB' },
+                        grid: { color: '#E5E7EB' },
+                        pointLabels: { color: '#57534E', font: { size: 12, weight: 'bold' } },
+                        ticks: { display: false, max: 5 }
+                    }
+                },
+                plugins: {
+                    legend: { position: 'bottom', labels: { usePointStyle: true, padding: 20 } },
+                    tooltip: commonTooltipConfig
+                }
+            }
+        });
+
+    </script>
+</body>
+</html>
